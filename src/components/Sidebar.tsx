@@ -128,7 +128,7 @@ export default function Sidebar({ profile }: { profile: Profile | null }) {
       {/* Logo */}
       <div className="flex items-center gap-3 px-5 py-5 shrink-0">
         <div className="w-9 h-9 rounded-xl shrink-0 overflow-hidden flex items-center justify-center" style={{ background: '#FFFFFF', padding: 3 }}>
-          <Image src="/Ajimino-logo-colour-FA-01.jpg" alt="AJIMINO Logo" width={36} height={36} className="object-contain w-full h-full" />
+          <Image src="/Ajimino-logo-colour-FA-01.jpg" alt="AJIMINO Logo" width={36} height={36} className="object-contain" style={{ width: 'auto', height: 'auto' }} />
         </div>
         <div className="flex flex-col leading-none">
           <span className="font-bold text-sm text-white tracking-wide">AJIMINO</span>
