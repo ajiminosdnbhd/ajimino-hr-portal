@@ -178,7 +178,7 @@ export default function UsersPage() {
   const isHrOrMgmt = profile && (profile.role === 'hr' || profile.role === 'management')
 
   useEffect(() => {
-    if (profile && !isHrOrMgmt) {
+    if (!profile || !isHrOrMgmt) {
       router.replace('/dashboard')
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
