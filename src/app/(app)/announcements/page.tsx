@@ -34,7 +34,7 @@ export default function AnnouncementsPage() {
   const { profile, supabase } = useProfile()
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [showCreate, setShowCreate] = useState(false)
   const [whatsappAnn, setWhatsappAnn] = useState<Announcement | null>(null)
   const [allProfiles, setAllProfiles] = useState<Profile[]>([])

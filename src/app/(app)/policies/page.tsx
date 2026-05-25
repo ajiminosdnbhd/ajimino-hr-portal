@@ -11,7 +11,7 @@ export default function PoliciesPage() {
   const [policies, setPolicies] = useState<Policy[]>([])
   const [showForm, setShowForm] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
 
   // Form
   const [formTitle, setFormTitle] = useState('')

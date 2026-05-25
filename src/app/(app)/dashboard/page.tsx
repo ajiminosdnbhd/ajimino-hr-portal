@@ -15,9 +15,9 @@ export default function DashboardPage() {
   const [upcomingEvents, setUpcomingEvents] = useState<CalendarEvent[]>([])
   const [recentAnnouncements, setRecentAnnouncements] = useState<Announcement[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [statsLoading, setStatsLoading] = useState(true)
-  const [eventsLoading, setEventsLoading] = useState(true)
-  const [announcementsLoading, setAnnouncementsLoading] = useState(true)
+  const [statsLoading, setStatsLoading] = useState(false)
+  const [eventsLoading, setEventsLoading] = useState(false)
+  const [announcementsLoading, setAnnouncementsLoading] = useState(false)
 
   const isHrOrMgmt = profile && (profile.role === 'hr' || profile.role === 'management')
 

@@ -13,7 +13,7 @@ export default function UsersPage() {
   const [users, setUsers] = useState<Profile[]>([])
   const [showForm, setShowForm] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [editingUser, setEditingUser] = useState<Profile | null>(null)
   const [editSelfOnly, setEditSelfOnly] = useState(false)
 
