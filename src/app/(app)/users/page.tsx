@@ -29,7 +29,7 @@ export default function UsersPage() {
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
 
-  useEffect(() => { if (profile) loadUsers() }, [profile]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (profile && isHrOrMgmt) loadUsers() }, [profile]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function loadUsers() {
     setLoadError(null)

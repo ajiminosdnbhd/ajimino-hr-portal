@@ -88,8 +88,8 @@ export default function AnnouncementsPage() {
   }
 
   async function loadAllProfiles() {
-    const { data } = await adminRead<Profile>('profiles', { order: { col: 'name' } })
-    setAllProfiles(data)
+    const { data, error } = await adminRead<Profile>('profiles', { order: { col: 'name' } })
+    if (!error) setAllProfiles(data)
   }
 
   function resetCreateForm() {

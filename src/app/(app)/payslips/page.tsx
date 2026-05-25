@@ -18,6 +18,7 @@ export default function PayslipsPage() {
   const [allProfiles, setAllProfiles] = useState<Profile[]>([])
   const [showForm, setShowForm] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
 
   // Form
   const [formUserId, setFormUserId] = useState('')
@@ -43,6 +44,8 @@ export default function PayslipsPage() {
 
   async function loadPayslips() {
     if (!profile) return
+    setLoadError(null)
+    setLoading(true)
     const filters = [
       { type: 'eq' as const, col: 'year', val: filterYear },
       ...(profile.role === 'staff' ? [{ type: 'eq' as const, col: 'user_id', val: profile.id }] : []),
@@ -51,6 +54,7 @@ export default function PayslipsPage() {
       filters,
       order: { col: 'month', asc: false },
     })
+    setLoading(false)
     if (error) { setLoadError(error); return }
     setPayslips(data)
   }
@@ -113,14 +117,18 @@ export default function PayslipsPage() {
   }
 
   async function handleDownload(payslip: Payslip) {
-    const { data } = await supabase.storage.from('payslips').createSignedUrl(payslip.file_path, 60)
-    if (data?.signedUrl) window.open(data.signedUrl, '_blank')
+    const { data, error } = await supabase.storage.from('payslips').createSignedUrl(payslip.file_path, 60)
+    if (error || !data?.signedUrl) { setLoadError('Could not open payslip. Please try again.'); return }
+    window.open(data.signedUrl, '_blank')
   }
 
   async function handleDelete(payslip: Payslip) {
     if (!confirm(`Delete ${MONTH_NAMES[payslip.month - 1]} ${payslip.year} payslip for ${payslip.user_name}? This cannot be undone.`)) return
-    await supabase.storage.from('payslips').remove([payslip.file_path])
-    await supabase.from('payslips').delete().eq('id', payslip.id)
+    setLoadError(null)
+    const { error: storageErr } = await supabase.storage.from('payslips').remove([payslip.file_path])
+    if (storageErr) { setLoadError('Failed to delete file: ' + storageErr.message); return }
+    const { error: dbErr } = await supabase.from('payslips').delete().eq('id', payslip.id)
+    if (dbErr) { setLoadError('Failed to delete record: ' + dbErr.message); return }
     loadPayslips()
   }
 
@@ -140,6 +148,7 @@ export default function PayslipsPage() {
           <select
             value={filterYear}
             onChange={e => setFilterYear(Number(e.target.value))}
+            aria-label="Filter by year"
             className="px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
             {YEAR_OPTIONS.map(y => (
@@ -163,7 +172,7 @@ export default function PayslipsPage() {
           <div className="bg-white rounded-2xl p-6 w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-lg font-bold text-slate-900">Upload Payslip</h2>
-              <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-slate-600">
+              <button onClick={() => setShowForm(false)} aria-label="Close" className="text-slate-400 hover:text-slate-600">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
             </div>
@@ -233,8 +242,27 @@ export default function PayslipsPage() {
         </div>
       )}
 
+      {/* Loading skeleton */}
+      {loading && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3, 4, 5, 6].map(i => (
+            <div key={i} className="bg-white border border-gray-100 rounded-2xl p-5 animate-pulse">
+              <div className="flex items-start justify-between mb-3">
+                <div className="h-4 bg-slate-100 rounded w-1/3" />
+                <div className="flex gap-1">
+                  <div className="w-8 h-8 bg-slate-100 rounded-lg" />
+                  <div className="w-8 h-8 bg-slate-100 rounded-lg" />
+                </div>
+              </div>
+              <div className="h-3 bg-slate-100 rounded w-2/3 mb-2" />
+              <div className="h-2.5 bg-slate-100 rounded w-1/2" />
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Payslips Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {!loading && <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {payslips.map(payslip => (
           <div key={payslip.id} className="bg-white border border-gray-100 rounded-2xl p-5">
             <div className="flex items-start justify-between">
@@ -249,6 +277,7 @@ export default function PayslipsPage() {
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => handleDownload(payslip)}
+                  aria-label={`Download ${MONTH_NAMES[payslip.month - 1]} ${payslip.year} payslip`}
                   className="p-2 hover:bg-indigo-50 rounded-lg transition text-indigo-600"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
@@ -256,6 +285,7 @@ export default function PayslipsPage() {
                 {isHrOrMgmt && (
                   <button
                     onClick={() => handleDelete(payslip)}
+                    aria-label={`Delete ${MONTH_NAMES[payslip.month - 1]} ${payslip.year} payslip for ${payslip.user_name}`}
                     className="p-2 hover:bg-red-50 rounded-lg transition text-slate-400 hover:text-red-500"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
@@ -275,7 +305,7 @@ export default function PayslipsPage() {
             <p className="text-slate-400">No payslips found for {filterYear}</p>
           </div>
         )}
-      </div>
+      </div>}
     </>
   )
 }
