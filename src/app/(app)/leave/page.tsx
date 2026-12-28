@@ -85,7 +85,7 @@ export default function LeavePage() {
   const [staffProfiles, setStaffProfiles] = useState<Profile[]>([])
   const [showForm, setShowForm] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
 
   // Leave application form state
   const [formType, setFormType] = useState<'Annual Leave' | 'Medical Leave'>('Annual Leave')

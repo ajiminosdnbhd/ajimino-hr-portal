@@ -1,30 +1,10 @@
-import { createClient } from '@supabase/supabase-js'
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
+import { canDelete, canUpload } from '@/lib/accessRules'
+import { getCaller } from '@/lib/getCaller'
 
 // Server-side storage operations using the service-role key.
-// The browser anon-key client cannot upload/delete from storage buckets that
-// have restrictive RLS policies. These routes bypass RLS for authenticated users.
-
-function getAdminClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  )
-}
-
-async function getAuthenticatedUser() {
-  const cookieStore = cookies()
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { getAll: () => cookieStore.getAll(), setAll: () => {} } }
-  )
-  const { data: { user } } = await supabase.auth.getUser()
-  return user
-}
+// That key skips the storage rules, so each request is checked here against
+// the caller's role and the file path (see lib/accessRules).
 
 const ALLOWED_BUCKETS = ['announcements', 'policy-attachments', 'receipts', 'payslips']
 const MAX_FILE_SIZE = 20 * 1024 * 1024 // 20 MB
@@ -35,8 +15,9 @@ const ALLOWED_MIME_TYPES = [
 
 // POST multipart/form-data: { file: File, bucket: string, path: string }
 export async function POST(request: NextRequest) {
-  const user = await getAuthenticatedUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const auth = await getCaller()
+  if ('denied' in auth) return auth.denied
+  const { caller, admin } = auth
 
   const formData = await request.formData()
   const file = formData.get('file') as File | null
@@ -52,6 +33,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid bucket' }, { status: 400 })
   }
 
+  if (!canUpload(caller, bucket, path)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
   // Validate file size
   if (file.size > MAX_FILE_SIZE) {
     return NextResponse.json({ error: 'File too large. Maximum size is 20 MB.' }, { status: 400 })
@@ -62,7 +47,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'File type not allowed. Please upload a PDF or image.' }, { status: 400 })
   }
 
-  const admin = getAdminClient()
   const arrayBuffer = await file.arrayBuffer()
   const buffer = Buffer.from(arrayBuffer)
 
@@ -86,8 +70,9 @@ export async function POST(request: NextRequest) {
 
 // DELETE JSON body: { bucket: string, path: string }
 export async function DELETE(request: NextRequest) {
-  const user = await getAuthenticatedUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const auth = await getCaller()
+  if ('denied' in auth) return auth.denied
+  const { caller, admin } = auth
 
   const body = await request.json().catch(() => null)
   const bucket = body?.bucket as string | null
@@ -97,7 +82,14 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Missing bucket or path' }, { status: 400 })
   }
 
-  const admin = getAdminClient()
+  if (!ALLOWED_BUCKETS.includes(bucket)) {
+    return NextResponse.json({ error: 'Invalid bucket' }, { status: 400 })
+  }
+
+  if (!canDelete(caller)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
   const { error } = await admin.storage.from(bucket).remove([path])
 
   if (error) {

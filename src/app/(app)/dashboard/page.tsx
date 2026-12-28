@@ -15,9 +15,9 @@ export default function DashboardPage() {
   const [upcomingEvents, setUpcomingEvents] = useState<CalendarEvent[]>([])
   const [recentAnnouncements, setRecentAnnouncements] = useState<Announcement[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [statsLoading, setStatsLoading] = useState(true)
-  const [eventsLoading, setEventsLoading] = useState(true)
-  const [announcementsLoading, setAnnouncementsLoading] = useState(true)
+  const [statsLoading, setStatsLoading] = useState(false)
+  const [eventsLoading, setEventsLoading] = useState(false)
+  const [announcementsLoading, setAnnouncementsLoading] = useState(false)
 
   const isHrOrMgmt = profile && (profile.role === 'hr' || profile.role === 'management')
 
@@ -71,35 +71,42 @@ export default function DashboardPage() {
     const filters = isHrOrMgmt ? [] : [
       { type: 'or' as const, val: `visibility.eq.all,and(visibility.eq.department,target_department.eq.${profile.department}),and(visibility.eq.individual,target_user_ids.cs.{${profile.id}})` }
     ]
-    const { data } = await adminRead<CalendarEvent>('events', {
-      filters: [{ type: 'gte', col: 'date', val: today }, ...filters],
-      order: { col: 'date' },
-      limit: 5,
-    })
-    setUpcomingEvents(data)
-    setEventsLoading(false)
+    try {
+      const { data, error } = await adminRead<CalendarEvent>('events', {
+        filters: [{ type: 'gte', col: 'date', val: today }, ...filters],
+        order: { col: 'date' },
+        limit: 5,
+      })
+      if (error) { setLoadError(error); return }
+      setUpcomingEvents(data)
+    } finally {
+      setEventsLoading(false)
+    }
   }
 
   async function loadRecentAnnouncements() {
     if (!profile) return
     setAnnouncementsLoading(true)
-    // Fetch enough so client-side filtering still yields results for staff
-    const { data } = await adminRead<Announcement>('announcements', {
-      order: { col: 'created_at', asc: false },
-      limit: 50,
-    })
-    if (isHrOrMgmt) {
-      setRecentAnnouncements(data.slice(0, 4))
-    } else {
-      const filtered = data.filter(a => {
-        if (a.visibility === 'all') return true
-        if (a.visibility === 'department' && a.target_departments.includes(profile.department)) return true
-        if (a.visibility === 'individual' && a.target_user_ids.includes(profile.id)) return true
-        return false
+    try {
+      const { data, error } = await adminRead<Announcement>('announcements', {
+        order: { col: 'created_at', asc: false },
+        limit: 50,
       })
-      setRecentAnnouncements(filtered.slice(0, 4))
+      if (error) { setLoadError(error); return }
+      if (isHrOrMgmt) {
+        setRecentAnnouncements(data.slice(0, 4))
+      } else {
+        const filtered = data.filter(a => {
+          if (a.visibility === 'all') return true
+          if (a.visibility === 'department' && a.target_departments.includes(profile.department)) return true
+          if (a.visibility === 'individual' && a.target_user_ids.includes(profile.id)) return true
+          return false
+        })
+        setRecentAnnouncements(filtered.slice(0, 4))
+      }
+    } finally {
+      setAnnouncementsLoading(false)
     }
-    setAnnouncementsLoading(false)
   }
 
   function formatTime(time: string | null) {

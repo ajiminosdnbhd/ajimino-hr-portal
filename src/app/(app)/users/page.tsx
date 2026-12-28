@@ -13,7 +13,7 @@ export default function UsersPage() {
   const [users, setUsers] = useState<Profile[]>([])
   const [showForm, setShowForm] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [editingUser, setEditingUser] = useState<Profile | null>(null)
   const [editSelfOnly, setEditSelfOnly] = useState(false)
 
@@ -29,7 +29,7 @@ export default function UsersPage() {
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
 
-  useEffect(() => { if (profile) loadUsers() }, [profile]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (profile && isHrOrMgmt) loadUsers() }, [profile]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function loadUsers() {
     setLoadError(null)
@@ -178,7 +178,7 @@ export default function UsersPage() {
   const isHrOrMgmt = profile && (profile.role === 'hr' || profile.role === 'management')
 
   useEffect(() => {
-    if (profile && !isHrOrMgmt) {
+    if (!profile || !isHrOrMgmt) {
       router.replace('/dashboard')
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps

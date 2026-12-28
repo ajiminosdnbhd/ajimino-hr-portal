@@ -52,6 +52,7 @@ export default function PlannerPage() {
   const [bookings, setBookings] = useState<Booking[]>([])
   const [allProfiles, setAllProfiles] = useState<{ id: string; name: string; department: string; role: string }[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [calLoading, setCalLoading] = useState(false)
 
   // Event form
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null)
@@ -81,6 +82,7 @@ export default function PlannerPage() {
   async function loadMonthData() {
     if (!profile) return
     setLoadError(null)
+    setCalLoading(true)
     const pad     = String(month + 1).padStart(2, '0')
     const from    = `${year}-${pad}-01`
     const lastDay = new Date(year, month + 1, 0).getDate()
@@ -115,6 +117,7 @@ export default function PlannerPage() {
       }),
     ])
 
+    setCalLoading(false)
     if (evtRes.error) { setLoadError(evtRes.error); return }
     if (bookRes.error) { setLoadError(bookRes.error); return }
 
@@ -693,7 +696,16 @@ export default function PlannerPage() {
           </div>
 
           {/* Calendar grid */}
-          <div className="grid grid-cols-7 gap-px bg-slate-100 rounded-xl overflow-hidden border border-slate-100">
+          {calLoading && (
+            <div className="grid grid-cols-7 gap-px bg-slate-100 rounded-xl overflow-hidden border border-slate-100 animate-pulse">
+              {Array.from({ length: 35 }).map((_, i) => (
+                <div key={i} className="bg-white min-h-[70px] sm:min-h-[90px] md:min-h-[110px]">
+                  <div className="m-2 h-3 w-4 bg-slate-100 rounded" />
+                </div>
+              ))}
+            </div>
+          )}
+          <div className={`grid grid-cols-7 gap-px bg-slate-100 rounded-xl overflow-hidden border border-slate-100 ${calLoading ? 'hidden' : ''}`}>
             {Array.from({ length: firstDay }).map((_, i) => (
               <div key={`empty-${i}`} className="bg-slate-50 min-h-[70px] sm:min-h-[90px] md:min-h-[110px]" />
             ))}
